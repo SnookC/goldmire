@@ -49,6 +49,7 @@ import lab
 import volume_bars_test
 import stop_test
 import slots_test
+import hold_test
 
 # ---------------------------------------------------------------------------
 # SETTINGS  (bots themselves are in bots.json)
@@ -521,7 +522,7 @@ class Round:
         """Price history for several symbols in one request: {symbol: [closes]}."""
         from alpaca.data.requests import StockBarsRequest, CryptoBarsRequest
         from alpaca.data.timeframe import TimeFrame, TimeFrameUnit
-        from alpaca.data.enums import DataFeed
+        from alpaca.data.enums import Adjustment, DataFeed
         if not symbols:
             return {}
         tf = TimeFrame(BAR_MINUTES, TimeFrameUnit.Minute)
@@ -529,7 +530,7 @@ class Round:
         if kind == "crypto":
             bars = self.crypto_data.get_crypto_bars(CryptoBarsRequest(symbol_or_symbols=list(symbols), timeframe=tf, start=start))
         else:
-            bars = self.stock_data.get_stock_bars(StockBarsRequest(symbol_or_symbols=list(symbols), timeframe=tf, start=start, feed=DataFeed.IEX))
+            bars = self.stock_data.get_stock_bars(StockBarsRequest(symbol_or_symbols=list(symbols), timeframe=tf, start=start, feed=DataFeed.IEX, adjustment=Adjustment.SPLIT))
         return {s: [b.close for b in bars.data.get(s, [])] for s in symbols}
 
     def bars(self, symbols, kind, timeframe):
@@ -537,7 +538,7 @@ class Round:
         The bar still in progress is left out, exactly like the Proving Grounds."""
         from alpaca.data.requests import StockBarsRequest, CryptoBarsRequest
         from alpaca.data.timeframe import TimeFrame, TimeFrameUnit
-        from alpaca.data.enums import DataFeed
+        from alpaca.data.enums import Adjustment, DataFeed
         symbols = [s for s in symbols if s]
         cache = self.__dict__.setdefault("_bars", {})
         stamp = _bar_stamp(kind, timeframe)
@@ -555,7 +556,7 @@ class Round:
                 if kind == "crypto":
                     got = self.crypto_data.get_crypto_bars(CryptoBarsRequest(symbol_or_symbols=part, timeframe=tf, start=start))
                 else:
-                    got = self.stock_data.get_stock_bars(StockBarsRequest(symbol_or_symbols=part, timeframe=tf, start=start, feed=DataFeed.IEX))
+                    got = self.stock_data.get_stock_bars(StockBarsRequest(symbol_or_symbols=part, timeframe=tf, start=start, feed=DataFeed.IEX, adjustment=Adjustment.SPLIT))
                 now = datetime.now(timezone.utc)
                 for s in part:
                     rows = [r for r in got.data.get(s, []) if (now - r.timestamp).total_seconds() >= TIMEFRAME_SECONDS[timeframe]]
@@ -1277,6 +1278,9 @@ def tests_summary():
         out["stops"] = {"run": st.get("run"), "verdict": st.get("verdict"), "why": st.get("why"),
                         "rows": [{"name": nm, **{lb: (st["results"].get(lb) or {}).get(nm) for lb in ("12 stocks", "60 stocks", "300 stocks")}}
                                  for nm in ("no stop", "smart stop", "8% stop", "10% stop", "15% stop")]}
+    h = rd("hold_test.json")
+    if h:
+        out["hold"] = h
     n = rd("news_replay.json")
     if n:
         out["news"] = {k: n.get(k) for k in ("run", "verdict", "why", "about_verdict", "about_why")}
@@ -1710,7 +1714,7 @@ def maybe_news_replay(memory):
     replay_due = finbert.ready() and news_replay.due()
     if not REPLAY or REPLAY[2] or not (replay_due or news_exit_test.due() or lab.due() or lab.due(big=True)
                                        or news_exit_test.due(NEWS_EXIT_300) or volume_bars_test.due() or stop_test.due()
-                                       or slots_test.due()):
+                                       or slots_test.due() or hold_test.due()):
         return
     if memory.get("news_replay_failed", "") > (datetime.now(timezone.utc) - timedelta(hours=6)).isoformat():
         return                                  # failed recently: wait a while before trying again
@@ -1719,7 +1723,8 @@ def maybe_news_replay(memory):
 
     def work():
         failed = False
-        steps = [("News replay", lambda: news_replay.run(REPLAY[0], REPLAY[1], lambda m: log.info(m), extra=extra,
+        steps = [("Hold test (Wren vs the S&P 500)", lambda: hold_test.run(lambda m: log.info(m)), hold_test.due()),
+                 ("News replay", lambda: news_replay.run(REPLAY[0], REPLAY[1], lambda m: log.info(m), extra=extra,
                                                          names={a.symbol: a.name for a in research.us_equities(REPLAY[3])}), replay_due),
                  ("Headline-selling test", lambda: news_exit_test.run(REPLAY[0], lambda m: log.info(m)), news_exit_test.due()),
                  ("Lab", lambda: lab.run(lambda m: log.info(m)), lab.due()),

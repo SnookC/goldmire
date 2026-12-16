@@ -1,7 +1,8 @@
 {
-  "version": "1.8.5",
+  "version": "1.8.6",
   "notes": [
-    "Fixed: after a swap sold its stock, a bookkeeping line failed, so the new stock was only bought at the next check (5 minutes later) and the 2-a-day limit wasn't counted.",
-    "Scorecard corrected for BITO's 1-for-2 reverse split: the practice account doubled BITO's price but not Wren's share count, so the sale showed +$28.06 instead of about -$9.83."
+    "Fixed: prices are now corrected for stock splits. Before, a 10-for-1 split looked like a 90% crash, in the tests and in Wren's buy and sell signals (it hid a sell signal on SanDisk on Dec 3).",
+    "New: the Hold test. It replays Wren's 12 slots over about 5 years against simply holding the S&P 500, with splits and dividends counted. It runs once by itself in the background and changes no settings.",
+    "The older test results were made with uncorrected prices, so don't rely on their dollar amounts."
   ]
 }

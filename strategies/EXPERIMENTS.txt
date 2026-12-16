@@ -150,3 +150,13 @@ SLOTS TEST RESULTS, Nov 18 2026 (299 stocks, 1,495 days, 30 random orders, $1,00
   time limit 20 days              +$447.96  exam  +$56.60  (failed the exam); 10 days +$168.01; 40 days +$409.38
   Follow-up, swaps a day: 2 +$579.34 / 3 +$603.80 (exam lower, 60%) / 4 +$603.95 (47%): KEEP 2 A DAY
   (6 a day and no limit +$617.70, information only.) Turned on for Wren: swap_green, 2 a day.
+
+PRICE CORRECTION, Dec 15 2026 (version 1.8.6)
+  Every stock result above was made with prices NOT corrected for stock splits (Alpaca's default), so a
+  split looked like a crash. The dollar amounts, and possibly some verdicts, can't be relied on until they
+  are re-run. Nothing was re-run or switched automatically.
+
+HOLD TEST (hold_test.py; rule written Dec 15 2026, before running)
+  Wren's 12 slots vs the S&P 500 left alone, about 5 years, splits and dividends counted.
+  KEEP HER only if she beats the S&P overall AND in the exam AND beats 95% of random traders.
+  STOP HER if she does worse than the S&P overall. Otherwise UNPROVEN.

@@ -103,14 +103,14 @@ def prepare(data):
     return prep, buys_on, dates
 
 
-def simulate(prep, buys_on, dates, swap=None, limit=None, seed=0, cost=None, per_day=SWAPS_PER_DAY):
+def simulate(prep, buys_on, dates, swap=None, limit=None, seed=0, cost=None, per_day=SWAPS_PER_DAY, detail=None):
     """One run of the 12 slots. Returns money made, the exam part, worst drop, trades and how often she missed out."""
     cost = backtest.COST["stock"] if cost is None else cost
     rng = random.Random(seed)
     stake = POT / SLOTS
     held, trades = {}, []
     realized, missed, swaps, full_days = 0.0, 0, 0, 0
-    curve = []
+    curve, held_days = [], []
     for k, d in enumerate(dates):
         # value at today's close
         open_pl = 0.0
@@ -120,6 +120,7 @@ def simulate(prep, buys_on, dates, swap=None, limit=None, seed=0, cost=None, per
                 pos["last"] = prep[sym]["c"][i]
             open_pl += (pos["last"] * (1 - cost) / pos["px"] - 1) * stake
         curve.append(realized + open_pl)
+        held_days.append(len(held))
         if k == len(dates) - 1:
             break
         # decisions at the close, filled at each stock's next open
@@ -174,6 +175,8 @@ def simulate(prep, buys_on, dates, swap=None, limit=None, seed=0, cost=None, per
                 continue
             raw = prep[sym]["o"][i + 1]
             held[sym] = {"i": i + 1, "raw": raw, "px": raw * (1 + cost), "last": raw}
+    if detail is not None:                          # for hold_test.py: the day-by-day value and every trade
+        detail["curve"], detail["trades"], detail["held_days"] = curve, trades, held_days
     cut = int(len(curve) * (1 - backtest.EXAM_SHARE))
     peak, worst = 0.0, 0.0
     for v in curve:

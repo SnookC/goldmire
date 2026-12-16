@@ -224,16 +224,18 @@ def _cache_path(market, tf, tag=""):
     return os.path.join(DATA_DIR, f"{market}{tag}_{tf}.json")
 
 
-def fetch_history(market, tf, log=print, symbols=None, tag="", days=None):
-    """{symbol: {"t": [...], "o": [...], "h": [...], "l": [...], "c": [...], "v": [...]}}"""
-    path = _cache_path(market, tf, tag)
+def fetch_history(market, tf, log=print, symbols=None, tag="", days=None, adjust="split"):
+    """{symbol: {"t": [...], "o": [...], "h": [...], "l": [...], "c": [...], "v": [...]}}
+    adjust: "split" corrects old prices for stock splits (Alpaca's default, "raw", shows a 10-for-1 split
+    as a 90% crash that never happened); "all" also counts dividends."""
+    path = _cache_path(market, tf, tag + ("" if market == "crypto" else "_" + adjust))   # never reuse the old uncorrected files
     if os.path.exists(path) and time.time() - os.path.getmtime(path) < DATA_MAX_AGE_HOURS * 3600:
         with open(path, encoding="utf-8") as f:
             return json.load(f)
     from alpaca.data.historical import StockHistoricalDataClient, CryptoHistoricalDataClient
     from alpaca.data.requests import StockBarsRequest, CryptoBarsRequest
     from alpaca.data.timeframe import TimeFrame, TimeFrameUnit
-    from alpaca.data.enums import DataFeed
+    from alpaca.data.enums import Adjustment, DataFeed
     frame = {"15Min": TimeFrame(15, TimeFrameUnit.Minute), "1Hour": TimeFrame.Hour, "1Day": TimeFrame.Day}[tf]
     days = days or HISTORY_DAYS[tf]
     start = datetime.now(timezone.utc) - timedelta(days=days)
@@ -243,7 +245,7 @@ def fetch_history(market, tf, log=print, symbols=None, tag="", days=None):
     log(f"Downloading {days} days of {tf} {market} prices for {len(syms)} symbols...")
     if market in ("stock", "penny"):
         bars = StockHistoricalDataClient(key, secret).get_stock_bars(
-            StockBarsRequest(symbol_or_symbols=syms, timeframe=frame, start=start, end=end, feed=DataFeed.IEX))
+            StockBarsRequest(symbol_or_symbols=syms, timeframe=frame, start=start, end=end, feed=DataFeed.IEX, adjustment=Adjustment(adjust)))
     else:
         bars = CryptoHistoricalDataClient(key, secret).get_crypto_bars(
             CryptoBarsRequest(symbol_or_symbols=syms, timeframe=frame, start=start, end=end))

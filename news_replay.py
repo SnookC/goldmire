@@ -124,7 +124,7 @@ def fetch_bars(stock_data, symbols, start, end, log):
     """{symbol: ([utc timestamps], [opens], [closes])} for regular-hours hourly bars."""
     from alpaca.data.requests import StockBarsRequest
     from alpaca.data.timeframe import TimeFrame
-    from alpaca.data.enums import DataFeed
+    from alpaca.data.enums import Adjustment, DataFeed
     from zoneinfo import ZoneInfo
     ny = ZoneInfo("America/New_York")
     out = {}
@@ -132,7 +132,7 @@ def fetch_bars(stock_data, symbols, start, end, log):
         part = symbols[i:i + 20]
         try:
             got = stock_data.get_stock_bars(StockBarsRequest(symbol_or_symbols=part, timeframe=TimeFrame.Hour, start=start, end=end,
-                                                             feed=DataFeed.IEX)).data
+                                                             feed=DataFeed.IEX, adjustment=Adjustment.SPLIT)).data
         except Exception as e:  # noqa: BLE001
             log(f"News replay: couldn't download prices for {', '.join(part[:3])}... ({e})")
             continue

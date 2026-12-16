@@ -375,7 +375,7 @@ def study_market(market, data_client, syms, log):
     """{symbol: study} for one market. Stocks must be $5+ and trade plenty of dollars a day."""
     from alpaca.data.requests import StockBarsRequest, CryptoBarsRequest
     from alpaca.data.timeframe import TimeFrame
-    from alpaca.data.enums import DataFeed
+    from alpaca.data.enums import Adjustment, DataFeed
     start = datetime.now(timezone.utc) - timedelta(days=LOOKBACK_DAYS)
     syms = sorted(syms)[:MAX_LEADS]
     out = {}
@@ -383,7 +383,7 @@ def study_market(market, data_client, syms, log):
         chunk = syms[i:i + 50]
         try:
             if market == "stock":
-                bars = data_client.get_stock_bars(StockBarsRequest(symbol_or_symbols=chunk, timeframe=TimeFrame.Day, start=start, feed=DataFeed.IEX))
+                bars = data_client.get_stock_bars(StockBarsRequest(symbol_or_symbols=chunk, timeframe=TimeFrame.Day, start=start, feed=DataFeed.IEX, adjustment=Adjustment.SPLIT))
             else:
                 bars = data_client.get_crypto_bars(CryptoBarsRequest(symbol_or_symbols=chunk, timeframe=TimeFrame.Day, start=start))
         except Exception as e:

@@ -94,12 +94,12 @@ def fetch_minutes(raw_client, symbol, start, end, log):
     """All regular minute bars for one symbol, a quarter at a time (keeps memory small)."""
     from alpaca.data.requests import StockBarsRequest
     from alpaca.data.timeframe import TimeFrame
-    from alpaca.data.enums import DataFeed
+    from alpaca.data.enums import Adjustment, DataFeed
     out, t = [], start
     while t < end:
         t2 = min(end, t + timedelta(days=92))
         got = raw_client.get_stock_bars(StockBarsRequest(symbol_or_symbols=symbol, timeframe=TimeFrame.Minute,
-                                                         start=t, end=t2, feed=DataFeed.IEX))
+                                                         start=t, end=t2, feed=DataFeed.IEX, adjustment=Adjustment.SPLIT))
         rows = got.get(symbol, []) if isinstance(got, dict) else got.data.get(symbol, [])
         for r in rows:
             if isinstance(r, dict):

@@ -42,8 +42,8 @@ def due(big=False):
     try:
         with open(BIG_STATE if big else STATE, encoding="utf-8") as f:
             st = json.load(f)
-        if big and st.get("fixed") != 1:
-            return True                     # 1.5.27's run never loaded the S&P 500 (weather ideas made 0 trades)
+        if big and st.get("fixed") != 2:
+            return True                     # run 1 used prices not corrected for stock splits (fixed in 1.8.6)
         return st.get("ideas") != IDEAS
     except (OSError, ValueError):
         return True
@@ -101,9 +101,10 @@ def run_big(log=print):
         r = res[k]
         summary.append({"key": k, "name": r["name"], "verdict": r["verdict"], "trades": r["trades"], "pl": r["pl"],
                         "exam_pl": r["exam_pl"], "beats_random": r.get("beats_random"), "breadth": r.get("breadth"),
-                        "profit_factor": r.get("profit_factor"), "buy_and_hold": r.get("buy_and_hold")})
+                        "profit_factor": r.get("profit_factor"), "buy_and_hold": r.get("buy_and_hold"),
+                        "win_rate": r.get("win_rate"), "why": r.get("why")})
     with open(BIG_STATE, "w", encoding="utf-8") as f:
-        json.dump({"ideas": IDEAS, "fixed": 1, "run": datetime.now().isoformat(timespec="seconds"), "stocks": len(data),
+        json.dump({"ideas": IDEAS, "fixed": 2, "run": datetime.now().isoformat(timespec="seconds"), "stocks": len(data),
                    "years": BIG_YEARS, "summary": summary}, f, indent=1)
     for s in summary:
         log(f"Lab result (300 stocks): {s['name']}: {s['verdict']}")

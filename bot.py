@@ -50,6 +50,7 @@ import volume_bars_test
 import stop_test
 import slots_test
 import hold_test
+import skill_shadow
 
 # ---------------------------------------------------------------------------
 # SETTINGS  (bots themselves are in bots.json)
@@ -231,6 +232,10 @@ SETTINGS_UPDATES = [
     ("2026-11-18-wren-swaps-on", "your swap rule, after it won the slots test: when Wren's 12 slots are full and a new stock gives a "
                                  "buy signal, she sells the smallest gain among those in the green and switches (2 a day, the test's pick)", {
         "Stock-2": {"swap_green": True, "swaps_per_day": 2},
+    }),
+    ("2026-12-15-wren-keeps-testing", "Bram now judges on corrected prices, where Wren's strategy isn't proven; you said she keeps trading on "
+                                      "paper anyway (this covers her Bollinger bounce only)", {
+        "Stock-2": {"owner_approved": "bollinger_bounce"},
     }),
 ]
 # Raising a hero's "dollars" doesn't change a pot that already exists, so a raise also tops the pot up once.
@@ -1243,7 +1248,7 @@ def guardians_status(memory, positions, bots):
         "weather": memory.get("weather"),
         "validator": [{"name": b["name"], "hero": b.get("hero", b["name"]),
                        "verdict": memory.get("validation", {}).get(b["name"], {}).get("verdict") or "not judged yet",
-                       "approved": bool(b.get("owner_approved"))} for b in working],
+                       "approved": validator.approved(b)} for b in working],
         "execution": last,
     }
 
@@ -1278,6 +1283,10 @@ def tests_summary():
         out["stops"] = {"run": st.get("run"), "verdict": st.get("verdict"), "why": st.get("why"),
                         "rows": [{"name": nm, **{lb: (st["results"].get(lb) or {}).get(nm) for lb in ("12 stocks", "60 stocks", "300 stocks")}}
                                  for nm in ("no stop", "smart stop", "8% stop", "10% stop", "15% stop")]}
+    try:
+        out["skill"] = skill_shadow.status()
+    except Exception as e:  # noqa: BLE001 - a note that can't be read must never stop the dashboard
+        log.info(f"Skill desk: status not available ({e})")
     h = rd("hold_test.json")
     if h:
         out["hold"] = h
@@ -1705,6 +1714,7 @@ def watch_news(news_client, bots, memory):
     save_memory(memory)
 
 
+BRAM_RECHECK = []      # the big test has a new result: Bram judges again in the next round
 REPLAY = []    # [news client, stock data client, running?, trading client]
 NEWS_EXIT_300 = os.path.join(HERE, "proving_grounds", "news_exit_test_300.json")
 
@@ -1714,7 +1724,7 @@ def maybe_news_replay(memory):
     replay_due = finbert.ready() and news_replay.due()
     if not REPLAY or REPLAY[2] or not (replay_due or news_exit_test.due() or lab.due() or lab.due(big=True)
                                        or news_exit_test.due(NEWS_EXIT_300) or volume_bars_test.due() or stop_test.due()
-                                       or slots_test.due() or hold_test.due()):
+                                       or slots_test.due() or hold_test.due() or skill_shadow.due()):
         return
     if memory.get("news_replay_failed", "") > (datetime.now(timezone.utc) - timedelta(hours=6)).isoformat():
         return                                  # failed recently: wait a while before trying again
@@ -1724,11 +1734,12 @@ def maybe_news_replay(memory):
     def work():
         failed = False
         steps = [("Hold test (Wren vs the S&P 500)", lambda: hold_test.run(lambda m: log.info(m)), hold_test.due()),
+                 ("Skill desk", lambda: skill_shadow.run(lambda m: log.info(m)), skill_shadow.due()),
                  ("News replay", lambda: news_replay.run(REPLAY[0], REPLAY[1], lambda m: log.info(m), extra=extra,
                                                          names={a.symbol: a.name for a in research.us_equities(REPLAY[3])}), replay_due),
                  ("Headline-selling test", lambda: news_exit_test.run(REPLAY[0], lambda m: log.info(m)), news_exit_test.due()),
                  ("Lab", lambda: lab.run(lambda m: log.info(m)), lab.due()),
-                 ("Lab (300 stocks)", lambda: lab.run_big(lambda m: log.info(m)), lab.due(big=True)),
+                 ("Lab (300 stocks)", lambda: (lab.run_big(lambda m: log.info(m)), BRAM_RECHECK.append(True)), lab.due(big=True)),
                  ("Slots test", lambda: slots_test.run_all(lambda m: log.info(m)), slots_test.due()),
                  ("Stop-loss test", lambda: stop_test.run(lambda m: log.info(m)), stop_test.due()),
                  ("Volume candles test", lambda: volume_bars_test.run(REPLAY[4], lambda m: log.info(m)), volume_bars_test.due()),
@@ -1953,6 +1964,10 @@ def _run(TradingClient, StockHistoricalDataClient, CryptoHistoricalDataClient, S
         if rnd:
             market_weather(rnd, memory)
             DESK[0].refresh(report.ny().date(), log.info)
+        if BRAM_RECHECK:
+            BRAM_RECHECK.clear()
+            validator.review(bots, memory, log.info)
+            save_memory(memory)
         if rnd:
             maybe_news_replay(memory)
         if rnd:

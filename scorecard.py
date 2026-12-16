@@ -20,6 +20,8 @@ trader by itself: that's a decision for you, with Bram's help.
 import json
 import os
 
+import validator
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 RESULTS = os.path.join(HERE, "proving_grounds", "results.json")
 MIN_TRADES = 20
@@ -35,6 +37,10 @@ def _f(x):
 
 
 def _tested(strategy):
+    big = validator.big_result(strategy)            # the 300-stock test on corrected prices, when there is one
+    if big and big.get("trades") and big.get("win_rate") is not None:
+        return {"win_rate": _f(big["win_rate"]), "avg_return": _f(big.get("pl")) / big["trades"] / TEST_TRADE_DOLLARS,
+                "trades": big["trades"], "verdict": big.get("verdict"), "run": big.get("run")}
     try:
         with open(RESULTS, encoding="utf-8") as f:
             res = json.load(f)

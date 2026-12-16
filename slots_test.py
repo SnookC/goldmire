@@ -103,7 +103,7 @@ def prepare(data):
     return prep, buys_on, dates
 
 
-def simulate(prep, buys_on, dates, swap=None, limit=None, seed=0, cost=None, per_day=SWAPS_PER_DAY, detail=None):
+def simulate(prep, buys_on, dates, swap=None, limit=None, seed=0, cost=None, per_day=SWAPS_PER_DAY, detail=None, score=None):
     """One run of the 12 slots. Returns money made, the exam part, worst drop, trades and how often she missed out."""
     cost = backtest.COST["stock"] if cost is None else cost
     rng = random.Random(seed)
@@ -135,6 +135,8 @@ def simulate(prep, buys_on, dates, swap=None, limit=None, seed=0, cost=None, per
                 sells[sym] = "time limit"
         cands = [s for s in buys_on.get(d, []) if s not in held]
         rng.shuffle(cands)
+        if score:                                   # (skill_shadow.py: best-scored first; no score = in the middle)
+            cands.sort(key=lambda s: -score.get((s, d), 0.0))
         free = SLOTS - (len(held) - len(sells))
         take, rest = cands[:max(free, 0)], cands[max(free, 0):]
         if rest:

@@ -160,3 +160,65 @@ HOLD TEST (hold_test.py; rule written Dec 15 2026, before running)
   Wren's 12 slots vs the S&P 500 left alone, about 5 years, splits and dividends counted.
   KEEP HER only if she beats the S&P overall AND in the exam AND beats 95% of random traders.
   STOP HER if she does worse than the S&P overall. Otherwise UNPROVEN.
+
+HOLD TEST RESULT, Dec 15 2026 ($1,000, Oct 2021 - Dec 2026): Wren +$652, S&P 500 +$633, all the stocks held equally +$1,071;
+  she beat 81% of random traders. Verdict: UNPROVEN.
+
+RE-TEST ON CORRECTED PRICES, Dec 15 2026 (all 29 daily strategies, 300 stocks, 5 years, splits and dividends counted;
+  "random" = share of random traders beaten, a pass needs 95%). Passed: 0 of 29.
+  Bollinger bounce + candle             FAILS  random 79%  1,895 trades  $+1,748
+  Quiet breakout                        FAILS  random 68%  1,314 trades  $+5,021
+  Bollinger bounce                      FAILS  random 68%  3,324 trades  $+3,372
+  Gap-and-hold drift                    FAILS  random 61%  642 trades  $+770
+  ADX + directional lines               FAILS  random 38%  2,522 trades  $+1,966
+  Bullish engulfing                     FAILS  random 36%  2,966 trades  $+733
+  Hammer reversal                       FAILS  random 36%  2,827 trades  $+1,084
+  RSI(2) pullback, below 5              FAILS  random 30%  25,214 trades  $+4,901
+  RSI(2) pullback                       FAILS  random 23%  26,497 trades  $+4,986
+  Percent B + Money Flow                FAILS  random 22%  3,649 trades  $+2,068
+  Moving Momentum                       FAILS  random 11%  2,077 trades  $+2,333
+  Dry pullback                          FAILS  random 10%  1,564 trades  $+1,347
+  Bollinger squeeze breakout            FAILS  random 5%  1,785 trades  $+1,446
+  MACD zero-line cross + swing lows     FAILS  random 4%  2,507 trades  $+3,352
+  Turtle breakout 20/10                 FAILS  random 4%  7,805 trades  $+12,147
+  Morning star                          FAILS  random 3%  294 trades  $-51
+  NR7 breakout                          FAILS  random 3%  3,701 trades  $+74
+  Stochastic pop                        FAILS  random 1%  1,840 trades  $+1,054
+  12-1 momentum (fair weather)          FAILS  random 1%  6,116 trades  $+8,115
+  Bollinger bounce (fair weather)       FAILS  random 0%  2,474 trades  $+1,444
+  Golden cross 50/200                   FAILS  random 0%  1,359 trades  $+22,320
+  Ichimoku cloud                        FAILS  random 0%  4,432 trades  $+3,922
+  MACD crossover + 200-day filter       FAILS  random 0%  9,611 trades  $+3,228
+  12-1 momentum                         FAILS  random 0%  7,893 trades  $+9,643
+  Near the 52-week high                 FAILS  random 0%  2,330 trades  $+3,776
+  Parabolic SAR                         FAILS  random 0%  11,462 trades  $+3,996
+  CCI correction                        FAILS  random 0%  4,880 trades  $+741
+  Turn of the month                     FAILS  random 0%  20,199 trades  $+3,884
+  Turtle breakout 55/20                 FAILS  random 0%  4,200 trades  $+10,013
+
+SKILL TEST (written Dec 15 2026, before any results)
+Can an AI model tell Wren's good dips from her bad ones?
+Models: (1) Chronos-2, Amazon, zero training; (2) TabPFN v2, trained on her own earlier signals;
+        (3) a plain gradient-boosting model, same inputs, as a control (not from Hugging Face).
+Each is used two ways:  SKIP = ignore signals scoring below the median of earlier scores
+                        RANK = when several stocks signal on one day, take the best-scored first
+That is 6 tries. Walk-forward: models retrain each quarter only on trades already FINISHED by then.
+Test period Jul 2023 - Dec 2026; exam = from 2025-05-30 (same as the hold test).
+PASS needs ALL of: more money than plain Wren, more in the exam too, more than the S&P 500 over the same
+days, and beating 99% of 300 chance versions (95% corrected for 6 tries):
+  SKIP vs random skipping of the same share of signals;  RANK vs random order.
+Anything less is not adopted.
+
+PIP TEST (written before results): can Chronos-2 forecast the next 10 days' jumpiness of a stock better than
+the simple average Pip could compute himself (20-day, and an exponentially weighted one)? 3,000 random
+stock-days, Jul 2023 - Nov 2026. Worth adding only if its error is at least 5% lower than the best simple one.
+
+PIP TEST, extra check (added after seeing Chronos-2 win by 8%): compare against a tuned simple formula
+(5-, 20-, 60-day and weighted jumpiness combined by regression, fitted only on data before Jul 2023).
+
+RESULTS (plain Wren +$635, last 18 months +$287; S&P 500 +$616 / +$255):
+  Chronos-2   SKIP +$607 / +$316 (beat 71%)   RANK +$668 / +$321 (60%)
+  TabPFN v2   SKIP +$605 / +$203 (63%)        RANK +$808 / +$269 (99.3%)
+  boosting    SKIP +$399 / +$172 (6%)         RANK +$739 / +$297 (91%)
+  None passed. TabPFN RANK came closest (it only missed on the last 18 months), so it runs in shadow: skill_shadow.py.
+  Pip: Chronos-2 beat the simple averages by 8%, but only 0.5% better than the tuned formula (range -2.6% to +3.3%). Not added.

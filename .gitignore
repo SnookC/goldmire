@@ -22,3 +22,5 @@ calendar.json.tmp
 news_shadow.jsonl
 news_shadow.jsonl.tmp
 autostart.json
+skill_shadow.jsonl
+.skill-venv/

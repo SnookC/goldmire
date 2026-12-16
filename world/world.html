@@ -664,8 +664,10 @@ tr:last-child td { border-bottom: 0; } td.n, th.n { text-align: right; font-vari
         <div style="margin-top:8px">${`<span class="chip ${c.verdict === "ON TRACK" ? "up" : c.verdict === "BEHIND" ? "dn" : ""}">${esc(c.verdict)}</span>`}</div></div>`).join("")}</div>
       <div class="grid g-main" style="margin-top:14px">
         <div class="card"><h2>Running total <small>closed trades, all heroes</small></h2>${line(cum)}</div>
-        <div class="card"><h2>News tests</h2><div class="rows">${ht(T.headlines, "Headline selling (Wren, last year)") + ht(T.headlines_300, "Headline selling (300 stocks, 5 years)") || ""}
+        <div class="card"><h2>News and skill tests</h2><div class="rows">${ht(T.headlines, "Headline selling (Wren, last year)") + ht(T.headlines_300, "Headline selling (300 stocks, 5 years)") || ""}
           ${T.news ? `<div class="row"><div class="av">${svg("flask", 2).replace("<svg", '<svg width="15" height="15"')}</div><div><div class="t"><b>FinBERT vs word list</b></div><div class="s">${esc(T.news.why)}</div></div>${vchip(T.news.verdict === "KEEP WORD LIST" || T.news.verdict === "TOO CLOSE" ? "KEEP" : T.news.verdict)}</div>` : ""}
+          ${T.hold ? `<div class="row"><div class="av">${svg("flask", 2).replace("<svg", '<svg width="15" height="15"')}</div><div><div class="t"><b>Wren vs holding the S&amp;P 500 (5 years)</b></div><div class="s">$1,000: Wren ${usd(T.hold.wren.pl)}, S&amp;P ${usd(T.hold.spy.pl)}; she beat ${Math.round(n(T.hold.luck.wren_beats) * 100)}% of random traders (needs 95%)</div></div><span class="chip amber">${esc(T.hold.verdict)}</span></div>` : ""}
+          ${T.skill ? `<div class="row"><div class="av">${svg("flask", 2).replace("<svg", '<svg width="15" height="15"')}</div><div><div class="t"><b>TabPFN, in shadow (decides nothing)</b></div><div class="s">${esc(T.skill.why)}</div></div><span class="chip">${esc(T.skill.verdict)}</span></div>` : ""}
           ${!T.headlines && !T.news ? `<div class="empty">No results yet.</div>` : ""}</div></div>
       </div>
       <div class="card" style="margin-top:14px"><h2>The big test <small>${T.big ? `${T.big.stocks} largest US companies, ${T.big.years} years · a pass needs to beat 95% of random traders` : ""}</small></h2>${big}</div>

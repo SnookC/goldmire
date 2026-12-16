@@ -1,8 +1,8 @@
 {
-  "version": "1.8.6",
+  "version": "1.8.7",
   "notes": [
-    "Fixed: prices are now corrected for stock splits. Before, a 10-for-1 split looked like a 90% crash, in the tests and in Wren's buy and sell signals (it hid a sell signal on SanDisk on Dec 3).",
-    "New: the Hold test. It replays Wren's 12 slots over about 5 years against simply holding the S&P 500, with splits and dividends counted. It runs once by itself in the background and changes no settings.",
-    "The older test results were made with uncorrected prices, so don't rely on their dollar amounts."
+    "New: the Skill desk. TabPFN, a free AI from Hugging Face, scores Wren's buy signals after each close and writes them down. It's in shadow: it decides nothing. It gets one verdict after 120 trading days.",
+    "Bram now judges Wren's strategy on the 300-stock test with corrected prices, where it isn't proven, instead of the old 12-stock one. You said she keeps trading on paper, so she isn't blocked (this covers her Bollinger bounce only).",
+    "Her scorecard target comes from that same corrected test, so it's lower and more honest than the old 78%. The big test on the Reports page re-runs once in the background."
   ]
 }

@@ -17,6 +17,11 @@ FAIL and INSUFFICIENT EVIDENCE block NEW buys (what the hero holds is still mana
 sold by its rules). You can overrule Bram for one hero with "owner_approved": true in
 bots.json; that exception is written in the log every time Goldmire starts.
 
+Since Dec 15 2026 the STRATEGY is judged on the big test (the 300 largest companies, 5 years, prices corrected
+for stock splits) whenever it has a result there. The old 12-stock result is used only until then: it was made with
+uncorrected prices on a handful of winners, and called Wren's strategy PASSES when the big test doesn't.
+"owner_approved" can also be a strategy's name: then it covers that strategy only, and ends if it changes.
+
 A Hero Trials result only counts if it tested the hero's CURRENT strategy and market.
 Bram reads the reports; he never edits them, and he never changes a hero's strategy.
 """
@@ -26,6 +31,8 @@ import os
 HERE = os.path.dirname(os.path.abspath(__file__))
 RESULTS = os.path.join(HERE, "proving_grounds", "results.json")
 TRIALS = os.path.join(HERE, "proving_grounds", "heroes.json")
+BIG = os.path.join(HERE, "proving_grounds", "lab_state_300.json")
+BIG_FIXED = 2                 # the big test's run number since prices are corrected for splits (lab.py)
 BLOCKING = {"FAIL", "INSUFFICIENT EVIDENCE"}
 
 
@@ -41,6 +48,21 @@ def market_of(bot):
     return {"crypto": "crypto", "penny": "penny"}.get(bot.get("kind"), "stock")
 
 
+def big_result(strategy):
+    """The strategy's row in the corrected 300-stock test, or None."""
+    big = _read(BIG)
+    if big.get("fixed") != BIG_FIXED:
+        return None
+    row = next((r for r in big.get("summary", []) if r.get("key") == strategy), None)
+    return dict(row, run=big.get("run"), stocks=big.get("stocks")) if row else None
+
+
+def approved(bot):
+    """You overruled Bram for this hero: True, or the name of the one strategy it covers."""
+    ok = bot.get("owner_approved")
+    return ok == bot.get("strategy") if isinstance(ok, str) else bool(ok)
+
+
 def judge(bot, results=None, trials=None):
     """(verdict, reasons list, evidence dict) for one hero."""
     results = _read(RESULTS) if results is None else results
@@ -48,15 +70,18 @@ def judge(bot, results=None, trials=None):
     strat, market = bot.get("strategy"), market_of(bot)
     pg = next((r for r in results.get("results", []) if r.get("key") == strat and r.get("market") == market
                and not r.get("builtin")), None)
+    big = big_result(strat) if market == "stock" else None
+    pg = big or pg
     trial = next((t for t in trials.get("results", []) if t.get("name") == bot.get("name")
                   and t.get("strategy") == strat and t.get("market") == market), None)
     pg_v = pg.get("verdict") if pg else None
     tr_v = trial.get("verdict") if trial else None
-    ev = {"proving_grounds": pg_v, "proving_grounds_run": results.get("run"), "hero_trials": tr_v,
+    ev = {"proving_grounds": pg_v, "proving_grounds_run": big["run"] if big else results.get("run"), "hero_trials": tr_v,
           "hero_trials_run": trials.get("run") if trial else None}
     why = []
     if pg_v:
-        why.append(f"Proving Grounds: {pg_v} ({pg.get('why', '')})")
+        where = f" ({big['stocks']} stocks, corrected prices)" if big else ""
+        why.append(f"Proving Grounds{where}: {pg_v} ({pg.get('why', '')})")
     else:
         why.append(f"Proving Grounds: no pass/fail result for {strat} on {market}"
                    + (" (it's a built-in style, tested only against other settings)" if strat in ("ma_cross", "rsi", "breakout") else ""))
@@ -83,11 +108,11 @@ def review(bots, memory, log=print):
         if b.get("benched"):
             continue
         verdict, why, ev = judge(b, results, trials)
-        approved = bool(b.get("owner_approved"))
-        out[b["name"]] = {"verdict": verdict, "why": why, "evidence": ev, "owner_approved": approved,
-                          "blocks_buys": verdict in BLOCKING and not approved}
+        okay = approved(b)
+        out[b["name"]] = {"verdict": verdict, "why": why, "evidence": ev, "owner_approved": okay,
+                          "blocks_buys": verdict in BLOCKING and not okay}
         hero = b.get("hero", b["name"])
-        if verdict in BLOCKING and approved:
+        if verdict in BLOCKING and okay:
             log(f"Bram: {hero} is {verdict}, but you approved this hero anyway (owner_approved): buys allowed")
         elif verdict in BLOCKING:
             log(f"Bram: {hero} is {verdict}: no new buys until a test passes (or you set \"owner_approved\": true)")
@@ -104,7 +129,7 @@ def blocks(memory, bot):
     v = memory.setdefault("validation", {}).get(bot["name"])
     if v is None:
         verdict, why, ev = judge(bot)
-        approved = bool(bot.get("owner_approved"))
-        v = memory["validation"][bot["name"]] = {"verdict": verdict, "why": why, "evidence": ev, "owner_approved": approved,
-                                                 "blocks_buys": verdict in BLOCKING and not approved}
+        okay = approved(bot)
+        v = memory["validation"][bot["name"]] = {"verdict": verdict, "why": why, "evidence": ev, "owner_approved": okay,
+                                                 "blocks_buys": verdict in BLOCKING and not okay}
     return bool(v.get("blocks_buys")), v.get("verdict")

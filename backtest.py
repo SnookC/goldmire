@@ -224,12 +224,12 @@ def _cache_path(market, tf, tag=""):
     return os.path.join(DATA_DIR, f"{market}{tag}_{tf}.json")
 
 
-def fetch_history(market, tf, log=print, symbols=None, tag="", days=None, adjust="split"):
+def fetch_history(market, tf, log=print, symbols=None, tag="", days=None, adjust="split", max_age=DATA_MAX_AGE_HOURS):
     """{symbol: {"t": [...], "o": [...], "h": [...], "l": [...], "c": [...], "v": [...]}}
     adjust: "split" corrects old prices for stock splits (Alpaca's default, "raw", shows a 10-for-1 split
     as a 90% crash that never happened); "all" also counts dividends."""
     path = _cache_path(market, tf, tag + ("" if market == "crypto" else "_" + adjust))   # never reuse the old uncorrected files
-    if os.path.exists(path) and time.time() - os.path.getmtime(path) < DATA_MAX_AGE_HOURS * 3600:
+    if os.path.exists(path) and time.time() - os.path.getmtime(path) < max_age * 3600:
         with open(path, encoding="utf-8") as f:
             return json.load(f)
     from alpaca.data.historical import StockHistoricalDataClient, CryptoHistoricalDataClient

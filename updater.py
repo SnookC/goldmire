@@ -42,7 +42,7 @@ TIMEOUT = 30
 # Yours, never replaced by an update.
 PROTECTED = {".env", "bots.json", "bot_state.json", "bot_log.txt", "phone_link.txt", "phone_link.html",
              "goldmire.pid", "world/status.json"}
-SKIP_DIRS = {".venv", "backups", ".git", "__pycache__", ".github"}
+SKIP_DIRS = {".venv", ".skill-venv", "backups", ".git", "__pycache__", ".github"}
 # An update must contain these, or it is not a real Goldmire.
 REQUIRED = ("bot.py", "goldmire_tray.py", "updater.py", "version.json", "requirements.txt", "world/world.html")
 

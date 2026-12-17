@@ -38,6 +38,25 @@ This is stricter than the slots test (75%, not 60%, and rule 4) because five ide
 could win by luck. If more than one qualifies, the one that makes the most is proposed to the owner.
 Nothing changes by itself. Not modelled (the same for every version): news exits, Pip's limits, the
 crypto-fund block.
+
+RESULT (Dec 16 2026): KEEP WHAT WREN DOES NOW. now +$653; deepest dip first +$684 (70% of orders, 3/5 slices) and
+defensive in storms +$679 (57%, 3/5) came closest; +3% take-profit +$389; green at close +$406; smaller bets +$484.
+
+ROUND 2 (written Dec 16 2026, after round 1, before running; run2(), wren_ideas_test_2.json). Same replay, same rule.
+Re-checks: the swap rule and "no stop-loss" were decided on prices NOT corrected for stock splits (before 1.8.6).
+  * no swap                      what she did before Nov 18: when full, new signals are skipped
+  * 10% / 15% stop-loss          sell at the next open after a close 10% / 15% below what she paid
+  * 20-day time limit            sell anything not bounced back within 20 trading days
+New, aimed at her real weakness (on an average day 7 of 12 slots are red; losses -4.2% vs wins +2.8%):
+  * wait for a bounce candle     buy only when a hammer or bullish-engulfing candle shows up at the lower band
+                                 (strategies/bollinger_bounce_candle.py; best of the 29 in the corrected big test)
+  * wait for the first up day    after her signal, buy on the first close that's higher than the day before
+                                 (within 3 days), if it's still below the 20-day average
+  * deepest dip + defensive      round 1's two near misses together. Chosen AFTER seeing round 1, so even a pass is
+                                 weaker evidence than the others.
+Claude's predictions: no swap a little worse than now; both stops lose (they sell at the bottom of dips); the time
+limit loses; bounce candle fewer trades and about the same money; first up day has a chance; the combination comes
+close again but may not pass.
 """
 import json
 import math
@@ -80,8 +99,36 @@ VARIANTS = [  # (name, options, counts for the decision?, prediction written bef
 ]
 
 
+OUT_JSON_2 = os.path.join(backtest.OUT_DIR, "wren_ideas_test_2.json")
+OUT_TXT_2 = os.path.join(backtest.OUT_DIR, "wren_ideas_test_2.txt")
+ROUND2 = [  # (name, options, counts for the decision?, prediction written before running)
+    ("now", {}, True, ""),
+    ("no swap (before Nov 18)", {"per_day": 0}, True, "a little worse than now"),
+    ("10% stop-loss", {"stop": 0.10}, True, "loses: sells at the bottom of dips"),
+    ("15% stop-loss", {"stop": 0.15}, True, "loses, by less"),
+    ("20-day time limit", {"limit": 20}, True, "loses"),
+    ("wait for a bounce candle", {"entry": "candle"}, True, "fewer trades, about the same money"),
+    ("wait for the first up day", {"entry": "upday"}, True, "has a chance"),
+    ("deepest dip + defensive in storms", {"deepest": True, "storm": True}, True, "close again, may not pass"),
+]
+
+
 def due():
-    return not os.path.exists(OUT_JSON)
+    return not os.path.exists(OUT_JSON) or not os.path.exists(OUT_JSON_2)
+
+
+def run_all(log=print):
+    """Whatever is still due, sharing one download."""
+    data = spy = None
+    if not os.path.exists(OUT_JSON) or not os.path.exists(OUT_JSON_2):
+        days = lab.BIG_YEARS * 365 + 350
+        log(f"Wren ideas test: downloading 300 stocks x {lab.BIG_YEARS} years")
+        data = backtest.fetch_history("stock", "1Day", log, symbols=lab.universe(), tag="300", days=days, adjust="all")
+        spy = backtest.fetch_history("stock", "1Day", log, symbols=["SPY"], tag="_mkt", days=days, adjust="all")
+    if not os.path.exists(OUT_JSON):
+        run(log, data, spy)
+    if not os.path.exists(OUT_JSON_2):
+        run2(log, data, spy)
 
 
 def prepare(data):
@@ -109,6 +156,7 @@ def prepare(data):
                 low = m - 2 * math.sqrt(max(sum(x * x for x in w) / 20 - m * m, 0.0))
                 depth[i] = (low - c[i]) / low if low > 0 else 0.0
         p["vol"], p["depth"] = vol, depth
+        p["alt"] = _other_entries(p, data[sym])
         for d, i in p["idx"].items():
             if vol[i]:
                 by_day.setdefault(d, []).append(vol[i])
@@ -117,6 +165,56 @@ def prepare(data):
         v.sort()
         typical[d] = v[len(v) // 2]
     return prep, buys_on, dates, typical
+
+
+def _other_entries(p, s):
+    """Days for the two round-2 entries: {"candle": [i, ...], "upday": [i, ...]} (decided at that day's close)."""
+    import sys
+    here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "strategies")
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    from _candles import hammer, bullish_engulfing
+    o, h, l, c, mid, buy = s["o"], s["h"], s["l"], p["c"], p["mid"], p["buy"]
+    n = len(c)
+    low, avg200 = [None] * n, [None] * n
+    s20 = q20 = s200 = 0.0
+    for i in range(n):
+        s20 += c[i]
+        q20 += c[i] * c[i]
+        s200 += c[i]
+        if i >= 20:
+            s20 -= c[i - 20]
+            q20 -= c[i - 20] * c[i - 20]
+        if i >= 200:
+            s200 -= c[i - 200]
+        if i >= 19:
+            m = s20 / 20
+            low[i] = m - 2 * math.sqrt(max(q20 / 20 - m * m, 0.0))
+        if i >= 199:
+            avg200[i] = s200 / 200
+    out = {"candle": [], "upday": []}
+    for i in range(201, n - 1):
+        if avg200[i] is None or c[i] <= avg200[i]:
+            continue
+        if l[i] <= low[i] or c[i - 1] < low[i - 1]:
+            w = slice(i - 14, i + 1)
+            if hammer(o[w], h[w], l[w], c[w]) or bullish_engulfing(o[w], h[w], l[w], c[w]):
+                out["candle"].append(i)
+        if c[i] > c[i - 1] and mid[i] and c[i] < mid[i] and any(buy[j] for j in range(max(i - 3, 0), i)):
+            out["upday"].append(i)
+    return out
+
+
+def entry_days(prep, kind):
+    """buys_on for another entry rule: {date: [symbols]}."""
+    out = {}
+    for sym, p in prep.items():
+        days = {i: d for d, i in p["idx"].items()}
+        for i in p["alt"][kind]:
+            out.setdefault(days[i], []).append(sym)
+    for d in out:
+        out[d].sort()
+    return out
 
 
 def storm_days(spy, dates):
@@ -138,7 +236,7 @@ def storm_days(spy, dates):
 
 
 def simulate(prep, buys_on, dates, seed=0, tp=None, green_close=False, storm=None, size=None, deepest=False,
-             cost=None, per_day=st.SWAPS_PER_DAY):
+             cost=None, per_day=st.SWAPS_PER_DAY, stop=None, limit=None):
     """One run of her 12 slots with the swap rule on. With no options this is exactly slots_test's 'your swap'."""
     cost = backtest.COST["stock"] if cost is None else cost
     rng = random.Random(seed)
@@ -188,6 +286,10 @@ def simulate(prep, buys_on, dates, seed=0, tp=None, green_close=False, storm=Non
                 sells[sym] = "green at close"
             elif p["sell"][i]:
                 sells[sym] = "signal"
+            elif stop and p["c"][i] <= pos["raw"] * (1 - stop):
+                sells[sym] = "stop"
+            elif limit and i - pos["i"] >= limit:
+                sells[sym] = "time limit"
         cands = [s for s in buys_on.get(d, []) if s not in held]
         if storm is not None and storm.get(d):
             cands = [s for s in cands if s in DEFENSIVE]
@@ -261,13 +363,14 @@ def summarize(curve, trades, red, missed, swaps, first, cut, bounds):
             "avg_days": sum(t["days"] for t in trades) / len(trades) if trades else 0.0,
             "red_slots": sum(red[first:]) / max(len(red) - first, 1), "missed": missed, "swaps": swaps,
             "take_profit_sales": sum(t["why"] == "take-profit" for t in trades),
+            "stop_sales": sum(t["why"] in ("stop", "time limit") for t in trades),
             "green_close_sales": sum(t["why"] == "green at close" for t in trades)}
 
 
-def decide(res):
+def decide(res, variants=VARIANTS):
     base = res["now"]
     ok = []
-    for name, _, counts, _ in VARIANTS[1:]:
+    for name, _, counts, _ in variants[1:]:
         r = res[name]
         r["beats_now_share"] = round(sum(a > b for a, b in zip(r["runs_pl"], base["runs_pl"])) / len(base["runs_pl"]), 2)
         r["slices_won"] = sum(a > b for a, b in zip(r["slices"], base["slices"]))
@@ -283,9 +386,17 @@ def decide(res):
 
 
 def run(log=print, data=None, spy=None, seeds=SEEDS):
+    return _run(log, data, spy, seeds, VARIANTS, OUT_JSON, OUT_TXT, "Five ideas for Wren")
+
+
+def run2(log=print, data=None, spy=None, seeds=SEEDS):
+    return _run(log, data, spy, seeds, ROUND2, OUT_JSON_2, OUT_TXT_2, "Wren, round 2 (re-checks and better entries)")
+
+
+def _run(log, data, spy, seeds, variants, out_json, out_txt, title):
     days = lab.BIG_YEARS * 365 + 350
     if data is None:
-        log(f"Wren ideas test: downloading 300 stocks x {lab.BIG_YEARS} years")
+        log(f"{title}: downloading 300 stocks x {lab.BIG_YEARS} years")
         data = backtest.fetch_history("stock", "1Day", log, symbols=lab.universe(), tag="300", days=days, adjust="all")
     if spy is None:
         spy = backtest.fetch_history("stock", "1Day", log, symbols=["SPY"], tag="_mkt", days=days, adjust="all")
@@ -295,13 +406,15 @@ def run(log=print, data=None, spy=None, seeds=SEEDS):
     cut = first + int((len(dates) - first) * (1 - backtest.EXAM_SHARE))
     bounds = [first + round(j * (len(dates) - 1 - first) / SLICES) for j in range(SLICES + 1)]
     stormy = sum(storm[d] for d in dates[first:]) / max(len(dates) - first, 1)
-    log(f"Wren ideas test: {len(prep)} stocks, {dates[first]} to {dates[-1]} (exam from {dates[cut]}), "
-        f"stormy {stormy:.0%} of days; {len(VARIANTS)} versions x {seeds} orders")
+    log(f"{title}: {len(prep)} stocks, {dates[first]} to {dates[-1]} (exam from {dates[cut]}), "
+        f"stormy {stormy:.0%} of days; {len(variants)} versions x {seeds} orders")
     res = {}
-    for name, opt, counts, guess in VARIANTS:
+    for name, opt, counts, guess in variants:
         kw = {"tp": opt.get("tp"), "green_close": opt.get("green_close", False), "deepest": opt.get("deepest", False),
-              "storm": storm if opt.get("storm") else None, "size": typical if opt.get("size") else None}
-        runs = [summarize(*simulate(prep, buys_on, dates, seed, **kw), first, cut, bounds) for seed in range(seeds)]
+              "storm": storm if opt.get("storm") else None, "size": typical if opt.get("size") else None,
+              "per_day": opt.get("per_day", st.SWAPS_PER_DAY), "stop": opt.get("stop"), "limit": opt.get("limit")}
+        signals = entry_days(prep, opt["entry"]) if opt.get("entry") else buys_on
+        runs = [summarize(*simulate(prep, signals, dates, seed, **kw), first, cut, bounds) for seed in range(seeds)]
         avg = {k: sum(r[k] for r in runs) / len(runs) for k in runs[0] if k != "slices"}
         avg["slices"] = [sum(r["slices"][j] for r in runs) / len(runs) for j in range(SLICES)]
         avg = {k: [round(x, 2) for x in v] if isinstance(v, list) else round(v, 4) for k, v in avg.items()}
@@ -311,33 +424,32 @@ def run(log=print, data=None, spy=None, seeds=SEEDS):
         log(f"    {name}: ${avg['pl']:+,.2f} (exam ${avg['exam_pl']:+,.2f}), {avg['trades']:.0f} trades, {avg['win_rate']:.0%} won "
             f"(wins {avg['avg_win']:+.1%}, losses {avg['avg_loss']:+.1%}), worst drop {avg['worst_drop']:.0%}, "
             f"{avg['red_slots']:.1f} of 12 slots red on an average day")
-    best, ok = decide(res)
+    best, ok = decide(res, variants)
     base = res["now"]
     verdict = f"TRY: {best.upper()}" if best else "KEEP WHAT WREN DOES NOW"
     why = (f"{best} made ${res[best]['pl']:+,.2f} vs ${base['pl']:+,.2f} now (exam ${res[best]['exam_pl']:+,.2f} vs "
            f"${base['exam_pl']:+,.2f}), better in {res[best]['beats_now_share']:.0%} of the orders and "
            f"{res[best]['slices_won']} of {SLICES} slices" if best else
            f"no idea beat 'now' (${base['pl']:+,.2f}, exam ${base['exam_pl']:+,.2f}) on all four checks")
-    out = {"run": datetime.now().isoformat(timespec="seconds"), "from": dates[first], "to": dates[-1], "exam_from": dates[cut],
-           "slice_dates": [dates[b] for b in bounds], "stocks": len(prep), "seeds": seeds, "stormy_share": round(stormy, 3),
-           "results": res, "verdict": verdict, "why": why, "qualified": ok}
+    out = {"run": datetime.now().isoformat(timespec="seconds"), "title": title, "from": dates[first], "to": dates[-1],
+           "exam_from": dates[cut], "slice_dates": [dates[b] for b in bounds], "stocks": len(prep), "seeds": seeds,
+           "stormy_share": round(stormy, 3), "results": res, "verdict": verdict, "why": why, "qualified": ok}
 
     def line(n, r):
         mark = "" if n == "now" else ("  <- passes" if r.get("qualified") else "  (info only)" if not r["counts"] else "")
         extra = "" if n == "now" else f"  beats now {r['beats_now_share']:.0%} of orders, {r['slices_won']}/{SLICES} slices"
-        return (f"  {n:<30} ${r['pl']:>+9,.2f}  exam ${r['exam_pl']:>+8,.2f}  {r['trades']:>5.0f} trades  {r['win_rate']:>4.0%} won  "
+        return (f"  {n:<34} ${r['pl']:>+9,.2f}  exam ${r['exam_pl']:>+8,.2f}  {r['trades']:>5.0f} trades  {r['win_rate']:>4.0%} won  "
                 f"drop {r['worst_drop']:>4.0%}  red slots {r['red_slots']:>4.1f}{extra}{mark}")
-    text = "\n".join([f"Five ideas for Wren: $1,000 from {dates[first]} to {dates[-1]}, splits and dividends counted, "
-                      f"the swap rule on, {seeds} orders each", ""] + [line(n, res[n]) for n, *_ in VARIANTS] +
-                     ["", f"  VERDICT: {verdict}", f"  {why}"])
+    text = "\n".join([f"{title}: $1,000 from {dates[first]} to {dates[-1]}, splits and dividends counted, {seeds} orders each", ""]
+                     + [line(n, res[n]) for n, *_ in variants] + ["", f"  VERDICT: {verdict}", f"  {why}"])
     os.makedirs(backtest.OUT_DIR, exist_ok=True)
-    with open(OUT_JSON, "w", encoding="utf-8") as f:
+    with open(out_json, "w", encoding="utf-8") as f:
         json.dump(out, f, indent=1)
-    with open(OUT_TXT, "w", encoding="utf-8") as f:
+    with open(out_txt, "w", encoding="utf-8") as f:
         f.write(text + "\n")
     log(text)
     return out
 
 
 if __name__ == "__main__":
-    run()
+    run_all()

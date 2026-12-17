@@ -1291,11 +1291,12 @@ def tests_summary():
     h = rd("hold_test.json")
     if h:
         out["hold"] = h
-    w = rd("wren_ideas_test.json")
-    if w:
-        out["ideas"] = {k: w.get(k) for k in ("run", "from", "to", "verdict", "why", "qualified")}
-        out["ideas"]["rows"] = [{"name": nm, **{k: r.get(k) for k in ("pl", "exam_pl", "trades", "win_rate", "worst_drop", "red_slots",
-                                                                      "beats_now_share", "slices_won", "qualified", "counts", "predicted")}}
+    for key, name in (("ideas", "wren_ideas_test.json"), ("ideas2", "wren_ideas_test_2.json")):
+        w = rd(name)
+        if w:
+            out[key] = {k: w.get(k) for k in ("run", "title", "from", "to", "verdict", "why", "qualified")}
+            out[key]["rows"] = [{"name": nm, **{k: r.get(k) for k in ("pl", "exam_pl", "trades", "win_rate", "worst_drop", "red_slots",
+                                                                        "beats_now_share", "slices_won", "qualified", "counts", "predicted")}}
                                 for nm, r in (w.get("results") or {}).items()]
     n = rd("news_replay.json")
     if n:
@@ -1741,7 +1742,7 @@ def maybe_news_replay(memory):
     def work():
         failed = False
         steps = [("Hold test (Wren vs the S&P 500)", lambda: hold_test.run(lambda m: log.info(m)), hold_test.due()),
-                 ("Wren ideas test", lambda: wren_ideas_test.run(lambda m: log.info(m)), wren_ideas_test.due()),
+                 ("Wren ideas test", lambda: wren_ideas_test.run_all(lambda m: log.info(m)), wren_ideas_test.due()),
                  ("Skill desk", lambda: skill_shadow.run(lambda m: log.info(m)), skill_shadow.due()),
                  ("News replay", lambda: news_replay.run(REPLAY[0], REPLAY[1], lambda m: log.info(m), extra=extra,
                                                          names={a.symbol: a.name for a in research.us_equities(REPLAY[3])}), replay_due),

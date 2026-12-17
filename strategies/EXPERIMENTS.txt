@@ -241,3 +241,13 @@ FIVE IDEAS RESULT, Dec 16 2026 ($1,000, Oct 2021 - Dec 2026, 30 orders): KEEP WH
   defensive in storms +$679 (57%, 3/5 slices); deepest dip first +$684 (70%, 3/5 slices). +2% +$481, +5% +$558.
   Predictions: right on +3%, green-at-close money and smaller bets; WRONG on defensive-in-storms (slightly better,
   not worse) and on green-at-close filling slots with losers (red slots fell to 6.3).
+
+WREN ROUND 2 (wren_ideas_test.py run2(); written Dec 16 2026, after round 1, before running). Same replay, same rule.
+  Re-checks on corrected prices (the swap rule and "no stop" were decided on prices not corrected for splits):
+  no swap; 10% and 15% stop-loss; 20-day time limit. New entries aimed at falling knives: wait for a bounce candle
+  (hammer or bullish engulfing at the lower band); wait for the first up day (within 3 days of her signal, still below
+  the 20-day average). Plus deepest dip + defensive in storms (chosen after seeing round 1: weaker evidence).
+  Predictions: no swap a little worse; both stops lose; time limit loses; candle about the same money with fewer
+  trades; first up day has a chance; the combination comes close again but may not pass.
+  Turned down: a separate earnings-drift test (the gap version, Gap-and-hold drift, already failed on corrected
+  prices; real surprise data isn't free); a TabPFN 5-year replay (done Dec 15, in shadow until its 120-day verdict).

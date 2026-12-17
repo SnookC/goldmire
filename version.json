@@ -1,8 +1,7 @@
 {
-  "version": "1.8.8",
+  "version": "1.8.9",
   "notes": [
-    "New test in the background: five ideas for Wren on 5 years of corrected prices. Your +3% take-profit, your sell-every-green-stock-at-the-close idea, defensive stocks only in stormy markets, smaller bets on jumpy stocks, and taking the deepest dip first.",
-    "An idea only wins if it makes 5% more money, does better in the most recent 30%, wins in 75% of 30 shuffles AND wins in at least 3 of 5 slices of the 5 years. Nothing changes by itself: a winner is proposed to you.",
-    "The result shows on the Reports page under News and skill tests."
+    "Round 2 of Wren's tests, in the background. Re-checks of the swap rule and stop-losses, which were decided on prices not yet corrected for stock splits, plus two ways to avoid buying stocks that are still falling: wait for a bounce candle, or wait for the first up day.",
+    "Also round 1's two near misses together (deepest dip first + defensive stocks in storms). Same strict rule. Nothing changes by itself."
   ]
 }

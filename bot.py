@@ -50,6 +50,7 @@ import volume_bars_test
 import stop_test
 import slots_test
 import hold_test
+import wren_ideas_test
 import skill_shadow
 
 # ---------------------------------------------------------------------------
@@ -1290,6 +1291,12 @@ def tests_summary():
     h = rd("hold_test.json")
     if h:
         out["hold"] = h
+    w = rd("wren_ideas_test.json")
+    if w:
+        out["ideas"] = {k: w.get(k) for k in ("run", "from", "to", "verdict", "why", "qualified")}
+        out["ideas"]["rows"] = [{"name": nm, **{k: r.get(k) for k in ("pl", "exam_pl", "trades", "win_rate", "worst_drop", "red_slots",
+                                                                      "beats_now_share", "slices_won", "qualified", "counts", "predicted")}}
+                                for nm, r in (w.get("results") or {}).items()]
     n = rd("news_replay.json")
     if n:
         out["news"] = {k: n.get(k) for k in ("run", "verdict", "why", "about_verdict", "about_why")}
@@ -1724,7 +1731,7 @@ def maybe_news_replay(memory):
     replay_due = finbert.ready() and news_replay.due()
     if not REPLAY or REPLAY[2] or not (replay_due or news_exit_test.due() or lab.due() or lab.due(big=True)
                                        or news_exit_test.due(NEWS_EXIT_300) or volume_bars_test.due() or stop_test.due()
-                                       or slots_test.due() or hold_test.due() or skill_shadow.due()):
+                                       or slots_test.due() or hold_test.due() or skill_shadow.due() or wren_ideas_test.due()):
         return
     if memory.get("news_replay_failed", "") > (datetime.now(timezone.utc) - timedelta(hours=6)).isoformat():
         return                                  # failed recently: wait a while before trying again
@@ -1734,6 +1741,7 @@ def maybe_news_replay(memory):
     def work():
         failed = False
         steps = [("Hold test (Wren vs the S&P 500)", lambda: hold_test.run(lambda m: log.info(m)), hold_test.due()),
+                 ("Wren ideas test", lambda: wren_ideas_test.run(lambda m: log.info(m)), wren_ideas_test.due()),
                  ("Skill desk", lambda: skill_shadow.run(lambda m: log.info(m)), skill_shadow.due()),
                  ("News replay", lambda: news_replay.run(REPLAY[0], REPLAY[1], lambda m: log.info(m), extra=extra,
                                                          names={a.symbol: a.name for a in research.us_equities(REPLAY[3])}), replay_due),

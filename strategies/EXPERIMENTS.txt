@@ -222,3 +222,16 @@ RESULTS (plain Wren +$635, last 18 months +$287; S&P 500 +$616 / +$255):
   boosting    SKIP +$399 / +$172 (6%)         RANK +$739 / +$297 (91%)
   None passed. TabPFN RANK came closest (it only missed on the last 18 months), so it runs in shadow: skill_shadow.py.
   Pip: Chronos-2 beat the simple averages by 8%, but only 0.5% better than the tuned formula (range -2.6% to +3.3%). Not added.
+
+FIVE IDEAS FOR WREN (wren_ideas_test.py; rule written Dec 16 2026, before running)
+  Same replay as the hold test (12 slots, $1,000, 300 stocks, ~5 years, splits and dividends counted, swap rule on).
+  Versions: +3% take-profit (owner), sell every green holding at the close (owner), defensive stocks only while
+  SPY is below its 200-day average (owner's "stocks that rise in bad markets"), smaller bets on jumpy stocks,
+  deepest dip first. +2% and +5% take-profit shown for information only.
+  A version replaces "now" only if it makes 5% more money AND more in the exam AND beats now in 75% of the 30
+  orders AND in 3 of 5 equal time slices. Stricter than before because five ideas are tried at once.
+  Claude's predictions before running: +3% loses; green-at-close loses badly (higher win rate, slots fill with
+  losers); defensive-in-storms loses; smaller bets and deepest dip have a chance.
+  Turned down without testing: parking idle cash in bonds or gold in storms (almost no idle cash then), funds
+  that rise when the market falls (they lose value over time), the 2-day RSI rule (published, a different
+  strategy), selling after a stall (the 10/20/40-day time limits already lost), selling at the upper band.

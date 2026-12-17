@@ -235,3 +235,9 @@ FIVE IDEAS FOR WREN (wren_ideas_test.py; rule written Dec 16 2026, before runnin
   Turned down without testing: parking idle cash in bonds or gold in storms (almost no idle cash then), funds
   that rise when the market falls (they lose value over time), the 2-day RSI rule (published, a different
   strategy), selling after a stall (the 10/20/40-day time limits already lost), selling at the upper band.
+FIVE IDEAS RESULT, Dec 16 2026 ($1,000, Oct 2021 - Dec 2026, 30 orders): KEEP WHAT WREN DOES NOW.
+  now +$653 (exam +$271), 69% won, wins +2.8% / losses -4.2%, worst drop 16%, 7.3 of 12 slots red on an average day.
+  +3% take-profit +$389 (0% of orders); green at close +$406, 82% won (0%); smaller bets +$484, drop 13% (3%);
+  defensive in storms +$679 (57%, 3/5 slices); deepest dip first +$684 (70%, 3/5 slices). +2% +$481, +5% +$558.
+  Predictions: right on +3%, green-at-close money and smaller bets; WRONG on defensive-in-storms (slightly better,
+  not worse) and on green-at-close filling slots with losers (red slots fell to 6.3).

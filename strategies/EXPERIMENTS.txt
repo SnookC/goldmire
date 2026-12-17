@@ -251,3 +251,11 @@ WREN ROUND 2 (wren_ideas_test.py run2(); written Dec 16 2026, after round 1, bef
   trades; first up day has a chance; the combination comes close again but may not pass.
   Turned down: a separate earnings-drift test (the gap version, Gap-and-hold drift, already failed on corrected
   prices; real surprise data isn't free); a TabPFN 5-year replay (done Dec 15, in shadow until its 120-day verdict).
+WREN ROUND 2 RESULT, Dec 16 2026 ($1,000, Oct 2021 - Dec 2026, 30 orders): KEEP WHAT WREN DOES NOW.
+  now +$653. no swap +$481 (swap rule confirmed on corrected prices); 10% stop +$515 and 15% stop +$502, worst drop
+  20% vs 16% (no stop confirmed); 20-day limit +$631 (50% of orders); bounce candle +$507; first up day +$304;
+  deepest dip + defensive +$675 (67%, 3/5 slices; no better than either alone).
+  Predictions: right on no swap, stops, time limit and the combination; WRONG on bounce candle (22% less, not about
+  the same) and first up day (the worst of all, not "a chance").
+  After 13 ideas in two rounds nothing beats her current setup. Further exit/entry tweaks on the same 5 years would
+  mostly be fitting noise; next evidence is the live paper record and TabPFN's shadow verdict.
